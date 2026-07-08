@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokémon Trainer Trivia — Every Era</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0f0f1c;
+    --bg-card: #1a1a2e;
+    --bg-card-raised: #21213a;
+    --line: rgba(245,243,238,0.10);
+    --red: #e4392c;
+    --red-dim: #7a2620;
+    --gold: #f5c518;
+    --mint: #4ade80;
+    --coral: #f87171;
+    --text: #f5f3ee;
+    --text-dim: #9a97ad;
+    --text-dimmer: #5f5c73;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(228,57,44,0.10), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(245,197,24,0.08), transparent 45%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  #app{
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+    min-height: 100vh;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  /* ---------- Era trail ---------- */
+  .trail{
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 4px 0 30px;
+    position: relative;
+  }
+  .trail::before{
+    content:"";
+    position:absolute;
+    left:14px; right:14px; top:14px;
+    height:2px;
+    background: var(--line);
+    z-index:0;
+  }
+  .trail-node{
+    position:relative; z-index:1;
+    width:28px; height:28px;
+    border-radius:8px;
+    background: var(--bg-card-raised);
+    border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; font-weight:600;
+    color: var(--text-dimmer);
+    transform: rotate(45deg);
+    transition: all .35s ease;
+  }
+  .trail-node span{ transform: rotate(-45deg); }
+  .trail-node.done{
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--text);
+  }
+  .trail-node.active{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1a2e;
+    box-shadow: 0 0 0 4px rgba(245,197,24,0.18);
+  }
+
+  /* ---------- Screens ---------- */
+  .screen{ display:none; }
+  .screen.visible{ display:block; animation: fadeIn .4s ease; }
+  @keyframes fadeIn{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform:none; } }
+
+  /* ---------- Start screen ---------- */
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: clamp(32px, 7vw, 46px);
+    line-height: 1.05;
+    margin: 0 0 14px;
+    font-weight: 700;
+  }
+  h1 em{
+    font-style: normal;
+    color: var(--red);
+    -webkit-text-stroke: 0;
+  }
+  .lede{
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1.55;
+    max-width: 50ch;
+    margin: 0 0 28px;
+  }
+
+  .card{
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 26px;
+  }
+
+  .field-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    display:block;
+    margin-bottom: 8px;
+  }
+  input[type="text"]{
+    width:100%;
+    background: var(--bg-card-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px 14px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    outline: none;
+  }
+  input[type="text"]:focus{
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245,197,24,0.15);
+  }
+
+  .era-legend{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 22px 0 26px;
+  }
+  .era-chip{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-align:center;
+    padding: 8px 4px;
+    border-radius: 8px;
+    background: var(--bg-card-raised);
+    color: var(--text-dimmer);
+    border: 1px solid var(--line);
+  }
+
+  button{
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-primary{
+    width:100%;
+    background: var(--red);
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 700;
+    padding: 16px;
+    border-radius: 12px;
+    transition: transform .15s ease, background .2s ease;
+  }
+  .btn-primary:hover{ background:#f04a3c; }
+  .btn-primary:active{ transform: scale(0.98); }
+  .btn-primary:focus-visible{ outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  /* ---------- Quiz screen ---------- */
+  .quiz-top{
+    display:flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .quiz-top strong{ color: var(--text); }
+  .progress-track{
+    height:6px;
+    background: var(--bg-card-raised);
+    border-radius: 3px;
+    overflow:hidden;
+    margin-bottom: 22px;
+  }
+  .progress-fill{
+    height:100%;
+    background: linear-gradient(90deg, var(--red), var(--gold));
+    border-radius:3px;
+    transition: width .4s ease;
+  }
+
+  .tag-row{ display:flex; gap:8px; margin-bottom: 14px; }
+  .tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+  }
+  .tag.diff-easy{ color:#7fd99a; border-color: rgba(127,217,154,0.3); }
+  .tag.diff-medium{ color: var(--gold); border-color: rgba(245,197,24,0.3); }
+  .tag.diff-hard{ color: var(--coral); border-color: rgba(248,113,113,0.3); }
+
+  .question-text{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0 0 22px;
+  }
+
+  .options{ display:grid; gap: 10px; }
+  .option{
+    text-align:left;
+    background: var(--bg-card-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 500;
+    display:flex;
+    align-items:center;
+    gap: 12px;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .option:hover:not(:disabled){ border-color: var(--text-dimmer); }
+  .option:focus-visible{ outline: 3px solid var(--gold); outline-offset: 1px; }
+  .option .letter{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dimmer);
+    width: 20px;
+  }
+  .option:disabled{ cursor: default; }
+  .option.correct{ border-color: var(--mint); background: rgba(74,222,128,0.08); }
+  .option.correct .letter{ color: var(--mint); }
+  .option.incorrect{ border-color: var(--coral); background: rgba(248,113,113,0.08); }
+  .option.incorrect .letter{ color: var(--coral); }
+  .option.reveal-correct-only{ opacity: 0.55; }
+
+  /* Pokédex-style reveal panel */
+  .dex-panel{
+    margin-top: 18px;
+    background: #0c1410;
+    border: 1px solid rgba(74,222,128,0.25);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #a8e6b8;
+    display:none;
+    position:relative;
+    overflow:hidden;
+  }
+  .dex-panel::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+  }
+  .dex-panel.show{ display:block; animation: fadeIn .3s ease; }
+  .dex-panel .dex-head{
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+  .dex-panel.wrong{ border-color: rgba(248,113,113,0.25); background:#180d0d; color:#f3b9b9; }
+  .dex-panel.wrong .dex-head{ color: var(--coral); }
+
+  .next-row{ margin-top: 20px; display:flex; justify-content:flex-end; }
+  .btn-next{
+    background: var(--gold);
+    color: #1a1a2e;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px 22px;
+    border-radius: 10px;
+    display:none;
+  }
+  .btn-next.show{ display:inline-block; }
+  .btn-next:focus-visible{ outline: 3px solid var(--red); outline-offset: 2px; }
+
+  /* ---------- Result screen ---------- */
+  .result-hero{
+    text-align:center;
+    padding: 8px 0 4px;
+  }
+  .result-score{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 64px;
+    font-weight: 700;
+    line-height: 1;
+    background: linear-gradient(90deg, var(--gold), var(--red));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin: 10px 0 6px;
+  }
+  .result-rank{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 14px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .result-name{ color: var(--gold); }
+
+  .insight-text{
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--text);
+    margin: 0;
+  }
+  .insight-text strong{ color: var(--gold); }
+
+  .era-breakdown{
+    margin: 28px 0;
+    display:grid;
+    gap: 10px;
+  }
+  .era-row{
+    display:grid;
+    grid-template-columns: 90px 1fr 46px;
+    align-items:center;
+    gap: 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .era-row .era-name{ color: var(--text-dim); }
+  .era-bar-track{ height:8px; background: var(--bg-card-raised); border-radius:4px; overflow:hidden; }
+  .era-bar-fill{ height:100%; background: var(--mint); border-radius:4px; }
+  .era-row .era-score{ text-align:right; color: var(--text-dim); }
+
+  .review-toggle{
+    width:100%;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 6px;
+  }
+  .review-list{ display:none; margin-top: 16px; }
+  .review-list.show{ display:block; }
+  .review-item{
+    border-top: 1px solid var(--line);
+    padding: 14px 0;
+    font-size: 14px;
+  }
+  .review-item .rq{ font-weight:600; margin-bottom:6px; }
+  .review-item .ra{ color: var(--text-dim); font-size: 13px; }
+  .review-item .ra.wrong-note{ color: var(--coral); }
+  .review-item .ra.right-note{ color: var(--mint); }
+
+  .btn-secondary{
+    width:100%;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px;
+    border-radius: 12px;
+    margin-top: 22px;
+  }
+  .btn-secondary:hover{ border-color: var(--gold); }
+
+  footer.credit{
+    text-align:center;
+    color: var(--text-dimmer);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    margin-top: 30px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <nav class="trail" id="trail" aria-hidden="true"></nav>
+
+  <!-- START SCREEN -->
+  <section class="screen visible" id="screen-start">
+    <p class="eyebrow">Trainer Trivia · Kanto → Z-A</p>
+    <h1>Pokémon Through <em>Every</em> Era</h1>
+    <p class="lede">25 questions, ten generations, one Pokédex worth of history — from the first Red &amp; Blue in 1996 all the way to Legends: Z-A. Mixed difficulty, so there's something for a casual fan and something to actually make you think.</p>
+
+    <div class="card">
+      <label class="field-label" for="trainer-name">Enter your trainer name</label>
+      <input type="text" id="trainer-name" placeholder="e.g. Ash, Red, Nemona..." maxlength="20">
+
+      <div class="era-legend" id="era-legend"></div>
+
+      <button class="btn-primary" id="start-btn">Start the quiz</button>
+    </div>
+    <footer class="credit">25 questions · mixed difficulty · score + full review at the end</footer>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section class="screen" id="screen-quiz">
+    <div class="quiz-top">
+      <span>Question <strong id="q-index">1</strong> / 25</span>
+      <span id="q-era-label">KANTO</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:4%"></div></div>
+
+    <div class="tag-row">
+      <span class="tag" id="tag-era">Era</span>
+      <span class="tag" id="tag-diff">Difficulty</span>
+    </div>
+
+    <h2 class="question-text" id="question-text">Loading question...</h2>
+
+    <div class="options" id="options-container" role="group" aria-label="Answer choices"></div>
+
+    <div class="dex-panel" id="dex-panel">
+      <div class="dex-head" id="dex-head">POKÉDEX ENTRY</div>
+      <div id="dex-body"></div>
+    </div>
+
+    <div class="next-row">
+      <button class="btn-next" id="next-btn">Next question →</button>
+    </div>
+  </section>
+
+  <!-- RESULT SCREEN -->
+  <section class="screen" id="screen-result">
+    <div class="result-hero">
+      <p class="eyebrow">Final results</p>
+      <div class="result-score" id="result-score">0/25</div>
+      <p class="result-rank"><span class="result-name" id="result-name">Trainer</span> · <span id="result-rank-text">Rookie Trainer</span></p>
+    </div>
+
+    <div class="card">
+      <p class="field-label">Trainer profile</p>
+      <p class="insight-text" id="insight-text"></p>
+
+      <p class="field-label" style="margin-top:22px;">Score by era</p>
+      <div class="era-breakdown" id="era-breakdown"></div>
+
+      <button class="review-toggle" id="review-toggle">Show full review ▾</button>
+      <div class="review-list" id="review-list"></div>
+    </div>
+
+    <button class="btn-secondary" id="restart-btn">Play again</button>
+  </section>
+
+</div>
+
+<script>
+(function(){
+
+  const ERAS = [
+    { key:"kanto",   label:"Kanto",   roman:"I",    games:"Red / Blue / Yellow" },
+    { key:"johto",   label:"Johto",   roman:"II",   games:"Gold / Silver / Crystal" },
+    { key:"hoenn",   label:"Hoenn",   roman:"III",  games:"Ruby / Sapphire" },
+    { key:"sinnoh",  label:"Sinnoh",  roman:"IV",   games:"Diamond / Pearl" },
+    { key:"unova",   label:"Unova",   roman:"V",    games:"Black / White" },
+    { key:"kalos",   label:"Kalos",   roman:"VI",   games:"X / Y" },
+    { key:"alola",   label:"Alola",   roman:"VII",  games:"Sun / Moon" },
+    { key:"galar",   label:"Galar",   roman:"VIII", games:"Sword / Shield" },
+    { key:"paldea",  label:"Paldea",  roman:"IX",   games:"Scarlet / Violet" },
+    { key:"legends", label:"Legends", roman:"L",    games:"Arceus / Z-A" }
+  ];
+
+  const QUESTIONS = [
+    // KANTO
+    { era:"kanto", difficulty:"easy", category:"lore", q:"Which region did the very first Pokémon games take place in?",
+      options:["Kanto","Johto","Hoenn","Sinnoh"], correct:0,
+      fact:"Kanto debuted in Pokémon Red & Green in Japan, 1996 — later Red & Blue worldwide." },
+    { era:"kanto", difficulty:"easy", category:"starter", q:"Which of these was NOT one of the three original Kanto starters?",
+      options:["Bulbasaur","Charmander","Squirtle","Chikorita"], correct:3,
+      fact:"Chikorita is a Johto starter, introduced two generations later in Gold & Silver." },
+    { era:"kanto", difficulty:"hard", category:"trivia", q:"What is the nickname of the mysterious glitch Pokémon numbered 000 in the original Kanto Pokédex, notorious for corrupting save files?",
+      options:["MissingNo.","Mew","Ditto","Porygon"], correct:0,
+      fact:"MissingNo. was accessible through a save-corrupting glitch in Red, Blue, and Yellow." },
+
+    // JOHTO
+    { era:"johto", difficulty:"easy", category:"starter", q:"Which Johto starter is a Fire-type that evolves into Typhlosion?",
+      options:["Cyndaquil","Totodile","Chikorita","Larvitar"], correct:0,
+      fact:"Cyndaquil evolves into Quilava, then Typhlosion — a Fire-type line all the way." },
+    { era:"johto", difficulty:"medium", category:"mechanic", q:"Umbreon, one of Eevee's Gen 2 evolutions, evolves through friendship at a specific time of day. Which one?",
+      options:["Night","Day","Dawn","Dusk"], correct:0,
+      fact:"High friendship + leveling up at night turns Eevee into Umbreon; daytime gives Espeon instead." },
+    { era:"johto", difficulty:"hard", category:"legendary", q:"Raikou and Entei are two of Johto's Legendary beasts. What's the third?",
+      options:["Suicune","Latios","Regirock","Heatran"], correct:0,
+      fact:"Raikou, Entei, and Suicune are the three Legendary beasts revived by Ho-Oh after the Burned Tower fire." },
+
+    // HOENN
+    { era:"hoenn", difficulty:"easy", category:"starter", q:"Which Hoenn starter is the Water-type that evolves into Swampert?",
+      options:["Mudkip","Torchic","Treecko","Corphish"], correct:0,
+      fact:"Mudkip → Marshtomp → Swampert, a Water/Ground line famous for its strong stats." },
+    { era:"hoenn", difficulty:"medium", category:"legendary", q:"Which Legendary Pokémon from Ruby & Sapphire is associated with intensifying sunlight and expanding land?",
+      options:["Groudon","Kyogre","Rayquaza","Regice"], correct:0,
+      fact:"Groudon is the box art Legendary of Pokémon Ruby, said to have expanded the continents." },
+
+    // SINNOH
+    { era:"sinnoh", difficulty:"easy", category:"starter", q:"Which Sinnoh starter evolves into the Grass/Ground-type Torterra?",
+      options:["Turtwig","Chimchar","Piplup","Starly"], correct:0,
+      fact:"Turtwig → Grotle → Torterra, a starter so big that trees and rocks grow on its back." },
+    { era:"sinnoh", difficulty:"medium", category:"mechanic", q:"Diamond & Pearl introduced the split of moves into Physical and Special categories based on the move itself. What system did this replace?",
+      options:["Category decided purely by the move's type","No category system at all","A random category each battle","A category chosen by the player"], correct:0,
+      fact:"Before Gen IV, every move of a Physical-associated type (like Normal or Fighting) was Physical, and vice versa — regardless of how the move actually worked." },
+    { era:"sinnoh", difficulty:"hard", category:"legendary", q:"Mt. Coronet is home to which Legendary Pokémon, known as the 'Being of Time' and the cover Legendary of Pokémon Diamond?",
+      options:["Dialga","Palkia","Giratina","Arceus"], correct:0,
+      fact:"Dialga controls time and graces Diamond's box art; Palkia (space) is Pearl's cover Legendary." },
+
+    // UNOVA
+    { era:"unova", difficulty:"easy", category:"starter", q:"Which Unova starter is a Fire-type that becomes the Fire/Fighting Emboar?",
+      options:["Tepig","Oshawott","Snivy","Axew"], correct:0,
+      fact:"Tepig → Pignite → Emboar, gaining the Fighting type on its final evolution." },
+    { era:"unova", difficulty:"medium", category:"trivia", q:"Black & White were unusual for only allowing brand-new Pokémon in their story until after the main game was beaten. Roughly how many new Pokémon debuted in Gen 5?",
+      options:["About 150","About 50","About 250","About 100"], correct:0,
+      fact:"156 new Pokémon appeared in Black & White — still the largest single-generation debut in the series." },
+
+    // KALOS
+    { era:"kalos", difficulty:"easy", category:"mechanic", q:"X & Y introduced a brand-new type that's especially effective against Dragon-types. What type is it?",
+      options:["Fairy","Dark","Steel","Psychic"], correct:0,
+      fact:"Fairy was added in Gen 6, retroactively changing the typing of Pokémon like Clefairy and Jigglypuff too." },
+    { era:"kalos", difficulty:"medium", category:"mechanic", q:"Which battle mechanic, letting certain Pokémon temporarily transform into stronger forms mid-battle, debuted in X & Y?",
+      options:["Mega Evolution","Dynamax","Terastallization","Z-Moves"], correct:0,
+      fact:"Mega Evolution requires a Mega Stone and activates for the rest of the battle." },
+
+    // ALOLA
+    { era:"alola", difficulty:"easy", category:"starter", q:"Which Alola starter is a Grass-type that evolves into Decidueye?",
+      options:["Rowlet","Litten","Popplio","Pikipek"], correct:0,
+      fact:"Rowlet → Dartrix → Decidueye, ending up as a Grass/Ghost archer owl." },
+    { era:"alola", difficulty:"medium", category:"mechanic", q:"Alola replaced traditional Gym battles with a different challenge system built around island trials. What's it called?",
+      options:["Island Challenge","Trainer Trials","Grand Trials","Kahuna Cup"], correct:0,
+      fact:"Trainers complete trials on each island, culminating in a battle against that island's Kahuna." },
+
+    // GALAR
+    { era:"galar", difficulty:"easy", category:"starter", q:"Which Galar starter is the Water-type that evolves into Inteleon?",
+      options:["Sobble","Scorbunny","Grookey","Wooloo"], correct:0,
+      fact:"Sobble → Drizzile → Inteleon, a shy starter that becomes a sharp-shooting secret agent type." },
+    { era:"galar", difficulty:"medium", category:"mechanic", q:"Sword & Shield introduced a mechanic letting Pokémon grow to giant size in certain stadiums. What's it called?",
+      options:["Dynamax","Mega Evolution","Terastallization","Z-Move"], correct:0,
+      fact:"Dynamax (and its Gigantamax variant) only works in specific Power Spot locations, like Max Raid Battles and Gym stadiums." },
+    { era:"galar", difficulty:"hard", category:"legendary", q:"Galar's Crown Tundra DLC let players catch Galarian forms of which classic Kanto Legendary trio?",
+      options:["Articuno, Zapdos, and Moltres","Ho-Oh, Lugia, and Rayquaza","Raikou, Entei, and Suicune","Regirock, Regice, and Registeel"], correct:0,
+      fact:"The Crown Tundra gave the original Legendary birds new Galarian typings and movesets." },
+
+    // PALDEA
+    { era:"paldea", difficulty:"easy", category:"starter", q:"Which Paldea starter is a Fire-type that evolves into the Fire/Ghost Skeledirge?",
+      options:["Fuecoco","Sprigatito","Quaxly","Wooper"], correct:0,
+      fact:"Fuecoco → Crocalor → Skeledirge, a laid-back crocodile that becomes a singing, torch-headed crooner." },
+    { era:"paldea", difficulty:"medium", category:"mechanic", q:"Scarlet & Violet introduced a mechanic letting a Pokémon change its effective type for one battle, based on crystal-like energy. What's it called?",
+      options:["Terastallization","Dynamax","Mega Evolution","Z-Power"], correct:0,
+      fact:"Terastallizing changes a Pokémon's Tera Type and gives its same-type moves a big power boost." },
+
+    // LEGENDS
+    { era:"legends", difficulty:"easy", category:"lore", q:"Pokémon Legends: Arceus is set in a past version of which region, known there as Hisui?",
+      options:["Sinnoh","Kanto","Unova","Kalos"], correct:0,
+      fact:"Hisui is the ancient name for the region that later becomes Sinnoh." },
+    { era:"legends", difficulty:"medium", category:"lore", q:"Pokémon Legends: Z-A, the newest game in the series, takes place almost entirely within a single city. Which one?",
+      options:["Lumiose City","Castelia City","Jubilife City","Hammerlocke"], correct:0,
+      fact:"Legends: Z-A is set in Lumiose City, Kalos, and follows an urban redevelopment story." },
+    { era:"legends", difficulty:"hard", category:"mechanic", q:"Legends: Z-A swaps the classic turn-based battle system for a real-time one. Which earlier feature, first seen in X & Y, returns as a core part of Z-A's battles?",
+      options:["Mega Evolution","Dynamax","Terastallization","Pokémon Contests"], correct:0,
+      fact:"Z-A brought Mega Evolution back as a central mechanic, including new Mega forms unlocked through ranked battles." }
+  ];
+
+  const CATEGORY_LABELS = {
+    starter: "starter Pokémon",
+    legendary: "Legendary Pokémon",
+    mechanic: "game mechanics & battle systems",
+    trivia: "deep-cut trivia",
+    lore: "regional lore"
+  };
+
+  // ---------- State ----------
+  let current = 0;
+  let score = 0;
+  let answered = false;
+  let trainerName = "Trainer";
+  const eraScores = {};
+  ERAS.forEach(e => eraScores[e.key] = { correct:0, total:0 });
+  QUESTIONS.forEach(q => eraScores[q.era].total++);
+  const categoryScores = {};
+  Object.keys(CATEGORY_LABELS).forEach(c => categoryScores[c] = { correct:0, total:0 });
+  QUESTIONS.forEach(q => categoryScores[q.category].total++);
+  const userAnswers = [];
+
+  // ---------- DOM refs ----------
+  const screenStart = document.getElementById('screen-start');
+  const screenQuiz = document.getElementById('screen-quiz');
+  const screenResult = document.getElementById('screen-result');
+  const trailEl = document.getElementById('trail');
+  const legendEl = document.getElementById('era-legend');
+  const nameInput = document.getElementById('trainer-name');
+
+  function showScreen(el){
+    [screenStart, screenQuiz, screenResult].forEach(s => s.classList.remove('visible'));
+    el.classList.add('visible');
+  }
+
+  // Build era legend on start screen
+  ERAS.forEach(e => {
+    const chip = document.createElement('div');
+    chip.className = 'era-chip';
+    chip.textContent = e.roman + ' · ' + e.label;
+    legendEl.appendChild(chip);
+  });
+
+  // Build trail nodes
+  function renderTrail(){
+    trailEl.innerHTML = '';
+    const q = QUESTIONS[current];
+    const currentEraIndex = q ? ERAS.findIndex(e => e.key === q.era) : -1;
+    ERAS.forEach((e, i) => {
+      const node = document.createElement('div');
+      node.className = 'trail-node';
+      if(i < currentEraIndex) node.classList.add('done');
+      if(i === currentEraIndex) node.classList.add('active');
+      node.innerHTML = '<span>' + e.roman + '</span>';
+      node.title = e.label;
+      trailEl.appendChild(node);
+    });
+  }
+  renderTrail();
+
+  document.getElementById('start-btn').addEventListener('click', () => {
+    const val = nameInput.value.trim();
+    if(val) trainerName = val;
+    showScreen(screenQuiz);
+    renderQuestion();
+  });
+
+  const qIndexEl = document.getElementById('q-index');
+  const qEraLabelEl = document.getElementById('q-era-label');
+  const progressFill = document.getElementById('progress-fill');
+  const tagEra = document.getElementById('tag-era');
+  const tagDiff = document.getElementById('tag-diff');
+  const questionText = document.getElementById('question-text');
+  const optionsContainer = document.getElementById('options-container');
+  const dexPanel = document.getElementById('dex-panel');
+  const dexHead = document.getElementById('dex-head');
+  const dexBody = document.getElementById('dex-body');
+  const nextBtn = document.getElementById('next-btn');
+
+  function eraLabel(key){
+    const e = ERAS.find(e => e.key === key);
+    return e ? e.label.toUpperCase() : key;
+  }
+
+  function renderQuestion(){
+    answered = false;
+    const q = QUESTIONS[current];
+    qIndexEl.textContent = current + 1;
+    qEraLabelEl.textContent = eraLabel(q.era);
+    progressFill.style.width = Math.round(((current) / QUESTIONS.length) * 100) + '%';
+    tagEra.textContent = eraLabel(q.era);
+    tagDiff.textContent = q.difficulty;
+    tagDiff.className = 'tag diff-' + q.difficulty;
+    questionText.textContent = q.q;
+
+    optionsContainer.innerHTML = '';
+    const letters = ['A','B','C','D'];
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.innerHTML = '<span class="letter">' + letters[i] + '</span><span>' + opt + '</span>';
+      btn.addEventListener('click', () => selectAnswer(i));
+      optionsContainer.appendChild(btn);
+    });
+
+    dexPanel.classList.remove('show', 'wrong');
+    nextBtn.classList.remove('show');
+    renderTrail();
+  }
+
+  function selectAnswer(i){
+    if(answered) return;
+    answered = true;
+    const q = QUESTIONS[current];
+    const isCorrect = i === q.correct;
+    const opts = optionsContainer.querySelectorAll('.option');
+
+    opts.forEach((btn, idx) => {
+      btn.disabled = true;
+      if(idx === q.correct) btn.classList.add('correct');
+      else if(idx === i) btn.classList.add('incorrect');
+      else btn.classList.add('reveal-correct-only');
+    });
+
+    if(isCorrect){
+      score++;
+      eraScores[q.era].correct++;
+      categoryScores[q.category].correct++;
+    }
+    userAnswers.push({ q: q.q, chosen: q.options[i], correctAnswer: q.options[q.correct], isCorrect, era: q.era });
+
+    dexHead.textContent = isCorrect ? 'CORRECT — POKÉDEX ENTRY' : 'NOT QUITE — POKÉDEX ENTRY';
+    dexBody.textContent = q.fact;
+    dexPanel.classList.add('show');
+    if(!isCorrect) dexPanel.classList.add('wrong');
+
+    nextBtn.classList.add('show');
+    nextBtn.focus();
+  }
+
+  nextBtn.addEventListener('click', () => {
+    current++;
+    if(current >= QUESTIONS.length){
+      showResults();
+    }else{
+      renderQuestion();
+    }
+  });
+
+  // ---------- Results ----------
+  function rankFor(pct){
+    if(pct >= 90) return 'Pokémon Master';
+    if(pct >= 70) return 'Elite Trainer';
+    if(pct >= 50) return 'Ace Trainer';
+    if(pct >= 30) return 'Rising Trainer';
+    return 'Rookie Trainer';
+  }
+
+  function generateInsight(){
+    const eraList = ERAS.map(e => {
+      const s = eraScores[e.key];
+      return { key:e.key, label:e.label, games:e.games, correct:s.correct, total:s.total, pct: s.total ? s.correct / s.total : 0 };
+    }).filter(e => e.total > 0);
+
+    const catList = Object.keys(categoryScores).map(c => {
+      const s = categoryScores[c];
+      return { key:c, label:CATEGORY_LABELS[c], correct:s.correct, total:s.total, pct: s.total ? s.correct / s.total : 0 };
+    }).filter(c => c.total > 0);
+
+    const byBest = (a,b) => (b.pct - a.pct) || (b.total - a.total);
+    const byWorst = (a,b) => (a.pct - b.pct) || (b.total - a.total);
+
+    const bestEra = eraList.slice().sort(byBest)[0];
+    const worstEra = eraList.slice().sort(byWorst)[0];
+    const bestCat = catList.slice().sort(byBest)[0];
+    const worstCat = catList.slice().sort(byWorst)[0];
+
+    const pctTotal = QUESTIONS.length ? Math.round((score / QUESTIONS.length) * 100) : 0;
+
+    if(pctTotal === 100){
+      return trainerName + ' went 25 for 25 — every era, every kind of question, no gaps at all. Genuine Pokémon Master territory.';
+    }
+    if(pctTotal === 0){
+      return 'A tough run this time — every era felt unfamiliar. Replaying region by region, starting with ' + eraList[0].label + ', is a good way to build that familiarity back up.';
+    }
+
+    const parts = [];
+
+    if(bestEra && bestEra.pct > 0){
+      parts.push('You\'re clearly most at ease in the <strong>' + bestEra.label + '</strong> era (' + bestEra.correct + '/' + bestEra.total + ' correct).');
+    }
+    if(bestCat && bestCat.total >= 2 && bestCat.pct >= 0.7){
+      parts.push('Overall, ' + bestCat.label + ' questions are a real strength.');
+    }
+    if(worstEra && bestEra && worstEra.key !== bestEra.key && worstEra.pct < bestEra.pct){
+      parts.push('The <strong>' + worstEra.label + '</strong> era (' + worstEra.games + ') is where it\'s worth spending more time (' + worstEra.correct + '/' + worstEra.total + ') — a quick refresh on that region\'s Pokédex should help.');
+    }
+    if(worstCat && bestCat && worstCat.key !== bestCat.key && worstCat.pct < 0.6 && worstCat.total >= 2){
+      parts.push('More broadly, ' + worstCat.label + ' seem to be the trickiest question type — worth focusing there next time.');
+    }
+    if(parts.length === 0){
+      parts.push('A pretty even performance across every era and category — solid, well-rounded Pokémon knowledge.');
+    }
+
+    return parts.join(' ');
+  }
+
+  function showResults(){
+    progressFill.style.width = '100%';
+    document.getElementById('result-score').textContent = score + '/' + QUESTIONS.length;
+    document.getElementById('result-name').textContent = trainerName;
+    const pct = Math.round((score / QUESTIONS.length) * 100);
+    document.getElementById('result-rank-text').textContent = rankFor(pct) + ' (' + pct + '%)';
+    document.getElementById('insight-text').innerHTML = generateInsight();
+
+    const breakdown = document.getElementById('era-breakdown');
+    breakdown.innerHTML = '';
+    ERAS.forEach(e => {
+      const s = eraScores[e.key];
+      if(s.total === 0) return;
+      const row = document.createElement('div');
+      row.className = 'era-row';
+      const pctFill = Math.round((s.correct / s.total) * 100);
+      row.innerHTML =
+        '<span class="era-name">' + e.roman + ' ' + e.label + '</span>' +
+        '<span class="era-bar-track"><span class="era-bar-fill" style="width:' + pctFill + '%"></span></span>' +
+        '<span class="era-score">' + s.correct + '/' + s.total + '</span>';
+      breakdown.appendChild(row);
+    });
+
+    const reviewList = document.getElementById('review-list');
+    reviewList.innerHTML = '';
+    userAnswers.forEach((a, i) => {
+      const item = document.createElement('div');
+      item.className = 'review-item';
+      const noteClass = a.isCorrect ? 'right-note' : 'wrong-note';
+      const noteText = a.isCorrect ? ('Correct — ' + a.correctAnswer) : ('Your answer: ' + a.chosen + ' · Correct: ' + a.correctAnswer);
+      item.innerHTML =
+        '<div class="rq">' + (i+1) + '. ' + a.q + '</div>' +
+        '<div class="ra ' + noteClass + '">' + noteText + '</div>';
+      reviewList.appendChild(item);
+    });
+
+    trailEl.innerHTML = '';
+    ERAS.forEach(e => {
+      const node = document.createElement('div');
+      node.className = 'trail-node done';
+      node.innerHTML = '<span>' + e.roman + '</span>';
+      trailEl.appendChild(node);
+    });
+
+    showScreen(screenResult);
+  }
+
+  document.getElementById('review-toggle').addEventListener('click', function(){
+    const list = document.getElementById('review-list');
+    const isShown = list.classList.toggle('show');
+    this.textContent = isShown ? 'Hide full review ▴' : 'Show full review ▾';
+  });
+
+  document.getElementById('restart-btn').addEventListener('click', () => {
+    current = 0; score = 0; answered = false;
+    userAnswers.length = 0;
+    ERAS.forEach(e => eraScores[e.key] = { correct:0, total:0 });
+    QUESTIONS.forEach(q => eraScores[q.era].total++);
+    Object.keys(CATEGORY_LABELS).forEach(c => categoryScores[c] = { correct:0, total:0 });
+    QUESTIONS.forEach(q => categoryScores[q.category].total++);
+    document.getElementById('review-list').classList.remove('show');
+    document.getElementById('review-toggle').textContent = 'Show full review ▾';
+    showScreen(screenStart);
+    renderTrail();
+  });
+
+})();
+</script>
+</body>
+</html>
